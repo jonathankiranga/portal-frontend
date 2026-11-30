@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
-  getSchoolDetails, deleteSchool,
+  getSchoolDetails, deleteSchool, getSalesReps, updateSchoolSalesRep,
   getSchoolMpesa, updateSchoolMpesa,
   addClass, updateClass, deleteClass,
   addLearningArea, updateLearningArea, deleteLearningArea,
@@ -42,6 +42,10 @@ export default function SchoolDetailPage() {
   const [seeding, setSeeding] = useState(false);
   const [seedResult, setSeedResult] = useState(null);
   const [seedError, setSeedError] = useState('');
+  const [salesReps, setSalesReps] = useState([]);
+  const [selectedRepId, setSelectedRepId] = useState('');
+  const [savingRep, setSavingRep] = useState(false);
+  const [repLoadError, setRepLoadError] = useState('');
 
   const [newAreas, setNewAreas] = useState({});
   const [expandedArea, setExpandedArea] = useState(null);
@@ -109,12 +113,19 @@ export default function SchoolDetailPage() {
 
   useEffect(() => { load(); }, [schoolId, year]);
 
+  useEffect(() => {
+    getSalesReps()
+      .then(result => setSalesReps(result.sales_reps || []))
+      .catch(err => setRepLoadError(err.response?.data?.error || 'Could not load sales representatives.'));
+  }, []);
+
   async function load() {
     setLoading(true);
     setError('');
     try {
       const d = await getSchoolDetails(schoolId, year);
       setData(d);
+      setSelectedRepId(d.school?.sales_rep_id || '');
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to load school');
     }
@@ -195,6 +206,38 @@ export default function SchoolDetailPage() {
       {error && <div className="mb-4 p-3 rounded-lg text-sm" style={{ backgroundColor: '#FFEBEE', color: '#C62828' }}>{error}</div>}
       {flash && <div className="mb-4 p-3 rounded-lg text-sm" style={{ backgroundColor: '#E8F5E9', color: '#2E7D32' }}>{flash}</div>}
 
+      <div className="card p-4 mb-5">
+        <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+          <div className="flex-1">
+            <label className="block text-sm font-semibold mb-1">Assigned sales representative</label>
+            <select value={selectedRepId} onChange={e => setSelectedRepId(e.target.value)} className="input-field" disabled={!salesReps.length}>
+              <option value="">Select a sales representative</option>
+              {salesReps.map(rep => <option key={rep.rep_id} value={rep.rep_id}>{rep.full_name}</option>)}
+            </select>
+            {repLoadError && <p className="text-xs mt-1" style={{ color: '#C62828' }}>{repLoadError}</p>}
+            {!repLoadError && !salesReps.length && <p className="text-xs mt-1" style={{ color: '#888' }}>No sales representatives available. Create one in Sales Reps first.</p>}
+          </div>
+          <button
+            type="button"
+            disabled={!selectedRepId || savingRep || selectedRepId === (school.sales_rep_id || '')}
+            onClick={async () => {
+              setSavingRep(true);
+              try {
+                await updateSchoolSalesRep(schoolId, selectedRepId);
+                setFlash('Sales representative assignment updated.');
+                await load();
+              } catch (err) {
+                setError(err.response?.data?.error || 'Failed to update sales representative.');
+              } finally {
+                setSavingRep(false);
+              }
+            }}
+            className="btn-primary !w-auto px-5"
+          >{savingRep ? 'Saving…' : 'Save Assignment'}</button>
+          <Link to="/sales-reps" className="btn-secondary !w-auto px-4">Manage Reps</Link>
+        </div>
+      </div>
+
       <div className="flex items-center gap-3 mb-6">
         <label className="text-sm" style={{ color: '#555' }}>Academic year</label>
         <select value={year} onChange={e => setYear(parseInt(e.target.value))} className="input-field !w-36 !py-2">
@@ -272,7 +315,7 @@ export default function SchoolDetailPage() {
                 ['Subjects skipped',  seedResult.summary.learning_areas.skipped],
                 ['Terms added',       seedResult.summary.terms.terms_added],
                 ['Rubric added',      seedResult.summary.rubric.rubric_added],
-                ['Fees added',        seedResult.summary.fee_structures.fees_added],
+                ['Default fee seeding', seedResult.summary.fee_structures.skipped ? 'Skipped' : seedResult.summary.fee_structures.fees_added],
                 ['Sessions added',    seedResult.summary.exam_sessions.sessions_added],
                 ['Sessions skipped',  seedResult.summary.exam_sessions.skipped],
               ].map(([label, val]) => (
