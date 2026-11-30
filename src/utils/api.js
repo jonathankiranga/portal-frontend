@@ -32,6 +32,11 @@ export async function getSchools() {
   return data;
 }
 
+export async function updateSchoolSalesRep(schoolId, sales_rep_id) {
+  const { data } = await api.put(`/admin/api/schools/${schoolId}/sales-rep`, { sales_rep_id });
+  return data;
+}
+
 export async function getSchoolDetails(schoolId, year) {
   const { data } = await api.get(`/admin/api/schools/${schoolId}/details`, { params: { year } });
   return data;
