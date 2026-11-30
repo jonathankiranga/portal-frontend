@@ -2,7 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getStats, getSchools, getSalesReps } from '../utils/api.js';
 
-const money = value => Number(value || 0).toLocaleString('en-KE', { maximumFractionDigits: 0 });
+const money = value => {
+  const number = Number(value);
+  return Number.isFinite(number) ? number.toLocaleString('en-KE', { maximumFractionDigits: 0 }) : '—';
+};
 
 function Metric({ label, value, note, to }) {
   const content = (
