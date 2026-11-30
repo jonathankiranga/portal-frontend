@@ -315,7 +315,7 @@ export default function SchoolDetailPage() {
                 ['Subjects skipped',  seedResult.summary.learning_areas.skipped],
                 ['Terms added',       seedResult.summary.terms.terms_added],
                 ['Rubric added',      seedResult.summary.rubric.rubric_added],
-                ['Fees added',        seedResult.summary.fee_structures.fees_added],
+                ['Default fee seeding', seedResult.summary.fee_structures.skipped ? 'Skipped' : seedResult.summary.fee_structures.fees_added],
                 ['Sessions added',    seedResult.summary.exam_sessions.sessions_added],
                 ['Sessions skipped',  seedResult.summary.exam_sessions.skipped],
               ].map(([label, val]) => (
