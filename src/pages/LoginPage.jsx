@@ -51,8 +51,8 @@ export default function LoginPage() {
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl mb-4" style={{ backgroundColor: '#7B4F9B' }}>
             <span className="text-2xl font-bold text-white">E</span>
           </div>
-          <h1 className="text-2xl font-bold text-white">Education APP</h1>
-          <p className="text-sm mt-1" style={{ color: 'rgba(255,255,255,0.7)' }}>Administrator Portal</p>
+          <h1 className="text-2xl font-bold text-[#30213f]">CBC School Platform</h1>
+          <p className="text-sm mt-1" style={{ color: '#81758b' }}>Administrator Portal</p>
         </div>
 
         <div className="rounded-3xl border border-[#ece5f1] bg-white p-7 shadow-[0_20px_60px_rgba(56,32,79,0.09)] sm:p-9"><div className="mb-7"><p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#8b6aa0]">Administration portal</p><h2 className="text-3xl font-bold tracking-tight text-[#30213f]">{step === 'credential' ? 'Welcome back' : 'Check your email'}</h2><p className="mt-2 text-sm leading-6 text-[#766d7d]">{step === 'credential' ? 'Sign in securely to manage your school platform.' : 'Enter the one-time verification code sent to your email address.'}</p></div>
