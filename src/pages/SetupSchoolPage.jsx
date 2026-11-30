@@ -15,7 +15,7 @@ export default function SetupSchoolPage() {
   const navigate = useNavigate();
   const [form, setForm] = useState(EMPTY_FORM);
   const [reps, setReps] = useState([]);
-  const [repMode, setRepMode] = useState('none');
+  const [repMode, setRepMode] = useState('new');
   const [repId, setRepId] = useState('');
   const [newRep, setNewRep] = useState({ full_name: '', phone: '', email: '', commission_value: '0' });
   const [loadingReps, setLoadingReps] = useState(true);
@@ -162,7 +162,6 @@ export default function SetupSchoolPage() {
                 <div className="flex flex-wrap gap-2 mb-4">
                   <button type="button" onClick={() => setRepMode('existing')} className={repMode === 'existing' ? 'btn-primary !w-auto px-4 py-2' : 'btn-secondary !w-auto px-4 py-2'} disabled={!reps.length}>Select existing</button>
                   <button type="button" onClick={() => setRepMode('new')} className={repMode === 'new' ? 'btn-primary !w-auto px-4 py-2' : 'btn-secondary !w-auto px-4 py-2'}>Create new</button>
-                  <button type="button" onClick={() => setRepMode('none')} className={repMode === 'none' ? 'btn-primary !w-auto px-4 py-2' : 'btn-secondary !w-auto px-4 py-2'}>Assign later</button>
                 </div>
                 {repMode === 'existing' && (
                   <div>
@@ -181,7 +180,6 @@ export default function SetupSchoolPage() {
                     <div><label className="block text-sm font-medium mb-1">Commission (%)</label><input type="number" min="0" step="0.5" value={newRep.commission_value} onChange={setRep('commission_value')} className="input-field" /></div>
                   </div>
                 )}
-                {repMode === 'none' && <p className="text-sm p-3 rounded-lg" style={{ backgroundColor: '#FFF8E8', color: '#8A5A00' }}>The school will be created without a sales representative. You can assign one later from the school record.</p>}
               </>
             )}
           </section>
@@ -201,7 +199,7 @@ export default function SetupSchoolPage() {
           <div className="card p-4 md:p-5">
             <p className="text-sm font-medium mb-1">Before creating the school</p>
             <p className="text-xs leading-5" style={{ color: '#777' }}>The process creates the school, headteacher, selected sales-rep assignment, classes and CBC structures in one transaction. It does not create default fee amounts. Configure school fees separately after setup.</p>
-            <button type="submit" disabled={loading || loadingReps || (repMode === 'existing' && !repId)} className="btn-primary mt-4">
+            <button type="submit" disabled={loading || loadingReps || (repMode === 'existing' && !repId) || (repMode === 'new' && !newRep.full_name.trim())} className="btn-primary mt-4">
               {loading ? 'Creating school…' : 'Create School and Set Up CBC'}
             </button>
           </div>
