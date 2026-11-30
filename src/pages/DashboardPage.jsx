@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getStats, getSchools, getSalesReps } from '../utils/api.js';
+import { getStats, getSchools } from '../utils/api.js';
 
 const money = value => {
   const number = Number(value);
@@ -21,7 +21,6 @@ function Metric({ label, value, note, to }) {
 export default function DashboardPage() {
   const [stats, setStats] = useState(null);
   const [schools, setSchools] = useState([]);
-  const [repCount, setRepCount] = useState(0);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -31,12 +30,9 @@ export default function DashboardPage() {
     setLoading(true);
     setError('');
     try {
-      const [summary, schoolData, repData] = await Promise.all([
-        getStats(), getSchools(), getSalesReps()
-      ]);
+      const [summary, schoolData] = await Promise.all([getStats(), getSchools()]);
       setStats(summary);
       setSchools(schoolData.schools || []);
-      setRepCount((repData.sales_reps || []).length);
     } catch (err) {
       setError(err.response?.data?.error || 'Unable to load the administration overview. Please try again.');
     } finally {
@@ -48,6 +44,7 @@ export default function DashboardPage() {
     .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
     .slice(0, 6);
   const unassigned = schools.filter(s => !s.sales_rep_id).length;
+  const repCount = Number(stats?.sales_reps || 0);
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 md:py-8">
