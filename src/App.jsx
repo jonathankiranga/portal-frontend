@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Routes, Route, Navigate, NavLink, useLocation } from 'react-router-dom';
 import LoginPage from './pages/LoginPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
@@ -23,6 +23,23 @@ function RequireAuth({ children }) {
 function Layout() {
   const location = useLocation();
   const hideNav = location.pathname === '/login';
+  const navRef = useRef(null);
+
+  useEffect(() => {
+    function closeMenusOnOutsideClick(event) {
+      if (navRef.current && !navRef.current.contains(event.target)) {
+        navRef.current.querySelectorAll('details[open]').forEach(menu => menu.removeAttribute('open'));
+      }
+    }
+    document.addEventListener('pointerdown', closeMenusOnOutsideClick);
+    return () => document.removeEventListener('pointerdown', closeMenusOnOutsideClick);
+  }, []);
+
+  useEffect(() => {
+    if (navRef.current) {
+      navRef.current.querySelectorAll('details[open]').forEach(menu => menu.removeAttribute('open'));
+    }
+  }, [location.pathname]);
 
   function logout() {
     sessionStorage.removeItem('admin_token');
@@ -42,7 +59,7 @@ function Layout() {
             </div>
             <span className="font-bold">Admin Portal</span>
           </div>
-          <nav className="flex flex-wrap items-center justify-end gap-2 text-sm" aria-label="Admin navigation">
+          <nav ref={navRef} className="flex flex-wrap items-center justify-end gap-2 text-sm" aria-label="Admin navigation">
             <details className="relative">
               <summary className="cursor-pointer list-none px-3 py-2 rounded-lg hover:bg-gray-100 font-medium">Overview ▾</summary>
               <div className="absolute right-0 mt-1 min-w-48 rounded-lg bg-white p-2 shadow-lg border z-50">
