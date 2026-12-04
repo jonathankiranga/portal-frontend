@@ -6,7 +6,7 @@ import {
   addClass, updateClass, deleteClass,
   addLearningArea, updateLearningArea, deleteLearningArea,
   addSubArea, updateSubArea, deleteSubArea,
-  addTeacher, updateTeacher, deleteTeacher,
+  addTeacher, updateTeacher, deleteTeacher, getSchoolTeachers,
   seedSchoolStructure
 } from '../utils/api.js';
 
@@ -52,6 +52,8 @@ export default function SchoolDetailPage() {
   const [newSubArea, setNewSubArea] = useState({});
   const [newTeacher, setNewTeacher] = useState({ full_name: '', phone: '', email: '', role: 'teacher' });
   const [editingTeacher, setEditingTeacher] = useState(null);
+  const [schoolTeachers, setSchoolTeachers] = useState([]);
+  const [showArchivedTeachers, setShowArchivedTeachers] = useState(false);
 
   // M-Pesa integration state
   const [mpesa, setMpesa] = useState(null);
@@ -123,8 +125,12 @@ export default function SchoolDetailPage() {
     setLoading(true);
     setError('');
     try {
-      const d = await getSchoolDetails(schoolId, year);
+      const [d, staff] = await Promise.all([
+        getSchoolDetails(schoolId, year),
+        getSchoolTeachers(schoolId, true)
+      ]);
       setData(d);
+      setSchoolTeachers(staff);
       setSelectedRepId(d.school?.sales_rep_id || '');
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to load school');
@@ -183,7 +189,10 @@ export default function SchoolDetailPage() {
     </div>
   );
 
-  const { school, classes, learning_areas, sub_learning_areas, teachers, students, payment_summary } = data;
+  const { school, classes, learning_areas, sub_learning_areas, students, payment_summary } = data;
+  const teachers = schoolTeachers;
+  const activeTeachers = teachers.filter(t => Number(t.active) === 1);
+  const archivedTeachers = teachers.filter(t => Number(t.active) !== 1);
   const levels = [...new Set(learning_areas.map(a => a.level_name))];
   const subsByArea = {};
   (sub_learning_areas || []).forEach(s => { (subsByArea[s.area_id] = subsByArea[s.area_id] || []).push(s); });
@@ -195,7 +204,7 @@ export default function SchoolDetailPage() {
           <Link to="/schools" className="text-sm" style={{ color: '#7B4F9B' }}>← All schools</Link>
           <h1 className="text-xl font-bold mt-1">{school.school_name}</h1>
           <p className="text-sm" style={{ color: '#888' }}>
-            {school.school_id} · {school.region || '—'} · {students} active students · {classes.length} classes · {teachers.length} teachers
+            {school.school_id} · {school.region || '—'} · {students} active students · {classes.length} classes · {activeTeachers.length} active teachers
           </p>
         </div>
         <button onClick={handleDelete} className={confirmDelete ? 'btn-danger' : 'btn-secondary'} style={confirmDelete ? { backgroundColor: '#C62828', color: '#fff' } : {}}>
@@ -583,17 +592,25 @@ export default function SchoolDetailPage() {
 
       {/* Teachers CRUD */}
       <div className="card p-5 mb-8">
-        <h3 className="font-semibold mb-3">Teachers ({teachers.length})</h3>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <h3 className="font-semibold">Teachers ({activeTeachers.length} active)</h3>
+            <p className="text-xs mt-1" style={{ color: '#888' }}>Archived staff are retained for historical records and can be restored without creating a duplicate account.</p>
+          </div>
+          <button type="button" onClick={() => setShowArchivedTeachers(v => !v)} className="btn-secondary !w-auto !py-2">
+            {showArchivedTeachers ? 'Hide archived' : `Show archived (${archivedTeachers.length})`}
+          </button>
+        </div>
         <div className="table-wrap mb-4">
           <table className="data-table">
             <thead>
               <tr><th>Teacher</th><th>Phone</th><th>Email</th><th>Role</th><th></th></tr>
             </thead>
             <tbody>
-              {teachers.map(t => {
+              {[...activeTeachers, ...(showArchivedTeachers ? archivedTeachers : [])].map(t => {
                 const isEditing = editingTeacher?.teacher_id === t.teacher_id;
                 return (
-                  <tr key={t.teacher_id}>
+                  <tr key={t.teacher_id} style={Number(t.active) !== 1 ? { backgroundColor: '#FFF8E1' } : undefined}>
                     <td className="font-medium">
                       {isEditing
                         ? <input value={editingTeacher.full_name} onChange={e => setEditingTeacher({ ...editingTeacher, full_name: e.target.value })} className="input-field !py-1" />
@@ -633,13 +650,26 @@ export default function SchoolDetailPage() {
                           <button onClick={() => setEditingTeacher(null)} className="btn-secondary !w-auto !px-3 !py-1 text-xs">Cancel</button>
                         </>
                       ) : (
-                        <button onClick={() => run(() => deleteTeacher(t.teacher_id), 'Teacher removed')} className="btn-secondary !w-auto !px-3 !py-1 text-xs" style={{ color: '#C62828' }}>Remove</button>
+                        Number(t.active) === 1 ? (
+                          <button onClick={() => {
+                            if (window.confirm(`Archive ${t.full_name}? They will no longer be an active teacher, but their historical records will be retained.`)) {
+                              run(() => updateTeacher(t.teacher_id, { active: 0 }), 'Teacher archived');
+                            }
+                          }} className="btn-secondary !w-auto !px-3 !py-1 text-xs" style={{ color: '#C62828' }}>Archive</button>
+                        ) : (
+                          <button onClick={() => run(() => addTeacher(schoolId, {
+                            full_name: t.full_name,
+                            phone: t.phone,
+                            email: t.email || '',
+                            role: t.role || 'teacher'
+                          }), 'Teacher restored')} className="btn-primary !w-auto !px-3 !py-1 text-xs">Restore</button>
+                        )
                       )}
                     </td>
                   </tr>
                 );
               })}
-              {teachers.length === 0 && <tr><td colSpan="5" className="text-center py-6" style={{ color: '#999' }}>No teachers yet.</td></tr>}
+              {activeTeachers.length === 0 && (!showArchivedTeachers || archivedTeachers.length === 0) && <tr><td colSpan="5" className="text-center py-6" style={{ color: '#999' }}>No teachers yet.</td></tr>}
             </tbody>
           </table>
         </div>
