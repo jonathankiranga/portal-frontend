@@ -42,6 +42,13 @@ export async function getSchoolDetails(schoolId, year) {
   return data;
 }
 
+export async function getSchoolTeachers(schoolId, includeArchived = false) {
+  const { data } = await api.get('/admin/api/teachers', {
+    params: { school_id: schoolId, include_archived: includeArchived ? 1 : 0 }
+  });
+  return data.teachers || [];
+}
+
 export async function setupSchool(body) {
   const { data } = await api.post('/admin/api/schools/setup', body, { timeout: 120000 });
   return data;
