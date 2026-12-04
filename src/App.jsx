@@ -42,30 +42,41 @@ function Layout() {
             </div>
             <span className="font-bold">Admin Portal</span>
           </div>
-          <div className="flex items-center gap-1 text-sm">
-            <NavLink to="/" end className={({ isActive }) => `px-3 py-2 rounded-lg ${isActive ? 'font-semibold' : ''}`} style={({ isActive }) => isActive ? { color: '#7B4F9B', backgroundColor: '#F4F0F6' } : { color: '#555' }}>
-              Dashboard
-            </NavLink>
-            <NavLink to="/schools" className={({ isActive }) => `px-3 py-2 rounded-lg ${isActive ? 'font-semibold' : ''}`} style={({ isActive }) => isActive ? { color: '#7B4F9B', backgroundColor: '#F4F0F6' } : { color: '#555' }}>
-              Schools
-            </NavLink>
-            <NavLink to="/revenue" className={({ isActive }) => `px-3 py-2 rounded-lg ${isActive ? 'font-semibold' : ''}`} style={({ isActive }) => isActive ? { color: '#7B4F9B', backgroundColor: '#F4F0F6' } : { color: '#555' }}>
-              Revenue
-            </NavLink>
-            <NavLink to="/premium" className={({ isActive }) => `px-3 py-2 rounded-lg ${isActive ? 'font-semibold' : ''}`} style={({ isActive }) => isActive ? { color: '#7B4F9B', backgroundColor: '#F4F0F6' } : { color: '#555' }}>
-              Premium
-            </NavLink>
-            <NavLink to="/commission" className={({ isActive }) => `px-3 py-2 rounded-lg ${isActive ? 'font-semibold' : ''}` } style={({ isActive }) => isActive ? { color: '#7B4F9B', backgroundColor: '#F4F0F6' } : { color: '#555' }}>
-              Commissions
-            </NavLink>
-            <NavLink to="/sales-reps" className={({ isActive }) => `px-3 py-2 rounded-lg ${isActive ? 'font-semibold' : ''}`} style={({ isActive }) => isActive ? { color: '#7B4F9B', backgroundColor: '#F4F0F6' } : { color: '#555' }}>
-              Sales Reps
-            </NavLink>
-            <NavLink to="/email-templates" className={({ isActive }) => `px-3 py-2 rounded-lg ${isActive ? 'font-semibold' : ''}`} style={({ isActive }) => isActive ? { color: '#7B4F9B', backgroundColor: '#F4F0F6' } : { color: '#555' }}>Email Templates</NavLink>
-            <button onClick={logout} className="px-3 py-2 rounded-lg" style={{ color: '#C62828' }}>
-              Logout
-            </button>
-          </div>
+          <nav className="flex flex-wrap items-center justify-end gap-2 text-sm" aria-label="Admin navigation">
+            <details className="relative">
+              <summary className="cursor-pointer list-none px-3 py-2 rounded-lg hover:bg-gray-100 font-medium">Overview ▾</summary>
+              <div className="absolute right-0 mt-1 min-w-48 rounded-lg bg-white p-2 shadow-lg border z-50">
+                <NavLink to="/" end className="block px-3 py-2 rounded hover:bg-purple-50">Dashboard</NavLink>
+              </div>
+            </details>
+            <details className="relative">
+              <summary className="cursor-pointer list-none px-3 py-2 rounded-lg hover:bg-gray-100 font-medium">School Management ▾</summary>
+              <div className="absolute right-0 mt-1 min-w-48 rounded-lg bg-white p-2 shadow-lg border z-50">
+                <NavLink to="/schools" className="block px-3 py-2 rounded hover:bg-purple-50">Schools</NavLink>
+              </div>
+            </details>
+            <details className="relative">
+              <summary className="cursor-pointer list-none px-3 py-2 rounded-lg hover:bg-gray-100 font-medium">Finance ▾</summary>
+              <div className="absolute right-0 mt-1 min-w-48 rounded-lg bg-white p-2 shadow-lg border z-50">
+                <NavLink to="/revenue" className="block px-3 py-2 rounded hover:bg-purple-50">Revenue</NavLink>
+                <NavLink to="/premium" className="block px-3 py-2 rounded hover:bg-purple-50">Premium</NavLink>
+                <NavLink to="/commission" className="block px-3 py-2 rounded hover:bg-purple-50">Commissions</NavLink>
+              </div>
+            </details>
+            <details className="relative">
+              <summary className="cursor-pointer list-none px-3 py-2 rounded-lg hover:bg-gray-100 font-medium">Sales &amp; CRM ▾</summary>
+              <div className="absolute right-0 mt-1 min-w-48 rounded-lg bg-white p-2 shadow-lg border z-50">
+                <NavLink to="/sales-reps" className="block px-3 py-2 rounded hover:bg-purple-50">Sales Reps</NavLink>
+              </div>
+            </details>
+            <details className="relative">
+              <summary className="cursor-pointer list-none px-3 py-2 rounded-lg hover:bg-gray-100 font-medium">System ▾</summary>
+              <div className="absolute right-0 mt-1 min-w-48 rounded-lg bg-white p-2 shadow-lg border z-50">
+                <NavLink to="/email-templates" className="block px-3 py-2 rounded hover:bg-purple-50">Email Templates</NavLink>
+              </div>
+            </details>
+            <button onClick={logout} className="px-3 py-2 rounded-lg" style={{ color: '#C62828' }}>Logout</button>
+          </nav>
         </div>
       </header>
 
