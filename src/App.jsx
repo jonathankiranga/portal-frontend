@@ -9,6 +9,7 @@ import RevenuePage from './pages/RevenuePage.jsx';
 import PremiumPage from './pages/PremiumPage.jsx';
 import SalesRepsPage from './pages/SalesRepsPage.jsx';
 import CommissionPage from './pages/CommissionPage.jsx';
+import EmailTemplatesPage from './pages/EmailTemplatesPage.jsx';
 
 function isAuthed() {
   return Boolean(sessionStorage.getItem('admin_token'));
@@ -60,6 +61,7 @@ function Layout() {
             <NavLink to="/sales-reps" className={({ isActive }) => `px-3 py-2 rounded-lg ${isActive ? 'font-semibold' : ''}`} style={({ isActive }) => isActive ? { color: '#7B4F9B', backgroundColor: '#F4F0F6' } : { color: '#555' }}>
               Sales Reps
             </NavLink>
+            <NavLink to="/email-templates" className={({ isActive }) => `px-3 py-2 rounded-lg ${isActive ? 'font-semibold' : ''}`} style={({ isActive }) => isActive ? { color: '#7B4F9B', backgroundColor: '#F4F0F6' } : { color: '#555' }}>Email Templates</NavLink>
             <button onClick={logout} className="px-3 py-2 rounded-lg" style={{ color: '#C62828' }}>
               Logout
             </button>
@@ -77,6 +79,7 @@ function Layout() {
           <Route path="/premium" element={<RequireAuth><PremiumPage /></RequireAuth>} />
           <Route path="/sales-reps" element={<RequireAuth><SalesRepsPage /></RequireAuth>} />
           <Route path="/commission" element={<RequireAuth><CommissionPage /></RequireAuth>} />
+          <Route path="/email-templates" element={<RequireAuth><EmailTemplatesPage /></RequireAuth>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
