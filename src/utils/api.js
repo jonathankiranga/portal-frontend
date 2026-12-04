@@ -269,4 +269,24 @@ export async function getRepWallet(repId) {
   return data;
 }
 
+export async function getEmailTemplates() {
+  const { data } = await api.get('/admin/api/email-templates');
+  return data;
+}
+
+export async function updateEmailTemplate(key, template) {
+  const { data } = await api.put(`/admin/api/email-templates/${key}`, template);
+  return data;
+}
+
+export async function resetEmailTemplate(key) {
+  const { data } = await api.delete(`/admin/api/email-templates/${key}`);
+  return data;
+}
+
+export async function testEmailTemplate(key) {
+  const { data } = await api.post(`/admin/api/email-templates/${key}/test`);
+  return data;
+}
+
 export default api;
