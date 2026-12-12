@@ -11,6 +11,7 @@ import SalesRepsPage from './pages/SalesRepsPage.jsx';
 import CommissionPage from './pages/CommissionPage.jsx';
 import EmailTemplatesPage from './pages/EmailTemplatesPage.jsx';
 import DestructiveActionsPage from './pages/DestructiveActionsPage.jsx';
+import ParentsContactsPage from './pages/ParentsContactsPage.jsx';
 
 function isAuthed() {
   return Boolean(sessionStorage.getItem('admin_token'));
@@ -71,6 +72,7 @@ function Layout() {
               <summary className="cursor-pointer list-none px-3 py-2 rounded-lg hover:bg-gray-100 font-medium">School Management ▾</summary>
               <div className="absolute right-0 mt-1 min-w-48 rounded-lg bg-white p-2 shadow-lg border z-50">
                 <NavLink to="/schools" className="block px-3 py-2 rounded hover:bg-purple-50">Schools</NavLink>
+                <NavLink to="/parents" className="block px-3 py-2 rounded hover:bg-purple-50">Parents &amp; Contacts</NavLink>
               </div>
             </details>
             <details className="relative">
@@ -104,6 +106,7 @@ function Layout() {
         <Routes>
           <Route path="/" element={<RequireAuth><DashboardPage /></RequireAuth>} />
           <Route path="/schools" element={<RequireAuth><SchoolsPage /></RequireAuth>} />
+          <Route path="/parents" element={<RequireAuth><ParentsContactsPage /></RequireAuth>} />
           <Route path="/schools/setup" element={<RequireAuth><SetupSchoolPage /></RequireAuth>} />
           <Route path="/schools/:schoolId" element={<RequireAuth><SchoolDetailPage /></RequireAuth>} />
           <Route path="/revenue" element={<RequireAuth><RevenuePage /></RequireAuth>} />
