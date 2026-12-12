@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
-  getSchoolDetails, deleteSchool, getSalesReps, updateSchoolSalesRep,
+  getSchoolDetails, getSalesReps, updateSchoolSalesRep,
   getSchoolMpesa, updateSchoolMpesa,
   addClass, updateClass, deleteClass,
   addLearningArea, updateLearningArea, deleteLearningArea,
@@ -37,7 +37,6 @@ export default function SchoolDetailPage() {
   const [error, setError] = useState('');
   const [flash, setFlash] = useState('');
   const [loading, setLoading] = useState(true);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [seedYear, setSeedYear] = useState(new Date().getFullYear());
   const [seeding, setSeeding] = useState(false);
   const [seedResult, setSeedResult] = useState(null);
@@ -155,17 +154,6 @@ export default function SchoolDetailPage() {
     }
   }
 
-  async function handleDelete() {
-    if (!confirmDelete) { setConfirmDelete(true); return; }
-    try {
-      await deleteSchool(schoolId);
-      navigate('/schools');
-    } catch (err) {
-      setError(err.response?.data?.error || 'Failed to delete school');
-      setConfirmDelete(false);
-    }
-  }
-
   async function handleSeedStructure() {
     setSeeding(true);
     setSeedResult(null);
@@ -207,9 +195,7 @@ export default function SchoolDetailPage() {
             {school.school_id} · {school.region || '—'} · {students} active students · {classes.length} classes · {activeTeachers.length} active teachers
           </p>
         </div>
-        <button onClick={handleDelete} className={confirmDelete ? 'btn-danger' : 'btn-secondary'} style={confirmDelete ? { backgroundColor: '#C62828', color: '#fff' } : {}}>
-          {confirmDelete ? 'Confirm delete?' : 'Delete school'}
-        </button>
+
       </div>
 
       {error && <div className="mb-4 p-3 rounded-lg text-sm" style={{ backgroundColor: '#FFEBEE', color: '#C62828' }}>{error}</div>}
