@@ -297,3 +297,36 @@ export async function testEmailTemplate(key) {
 }
 
 export default api;
+
+
+// Parent contacts and one-hour subscription exemption
+export async function getParents(schoolId) {
+  const { data } = await api.get('/admin/api/parents', {
+    params: schoolId ? { school_id: schoolId } : {}
+  });
+  return data.parents || [];
+}
+
+export async function updateParentContact(parentAccountId, email) {
+  const { data } = await api.put(`/admin/api/parents/${parentAccountId}/contact`, { email });
+  return data;
+}
+
+export async function getParentDemoAccess(parentAccountId) {
+  const { data } = await api.get(`/admin/api/parents/${parentAccountId}/demo-access`);
+  return data;
+}
+
+export async function grantParentDemoAccess(parentAccountId, schoolId, reason) {
+  const { data } = await api.post(`/admin/api/parents/${parentAccountId}/demo-access`, {
+    school_id: schoolId,
+    duration_hours: 1,
+    reason
+  });
+  return data;
+}
+
+export async function revokeParentDemoAccess(parentAccountId, grantId) {
+  const { data } = await api.delete(`/admin/api/parents/${parentAccountId}/demo-access/${grantId}`);
+  return data;
+}
