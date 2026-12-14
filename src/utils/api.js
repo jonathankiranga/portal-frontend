@@ -161,6 +161,32 @@ export async function deleteLearningArea(areaId) {
   return data;
 }
 
+// Curriculum strands and sub-strands — the same tables used by teacher assessments and reports.
+export async function addStrand(body) {
+  const { data } = await api.post('/admin/api/strands', body, { timeout: 30000 });
+  return data;
+}
+export async function updateStrand(strandId, body) {
+  const { data } = await api.put(`/admin/api/strands/${strandId}`, body, { timeout: 30000 });
+  return data;
+}
+export async function deleteStrand(strandId) {
+  const { data } = await api.delete(`/admin/api/strands/${strandId}`, { timeout: 30000 });
+  return data;
+}
+export async function addSubStrand(body) {
+  const { data } = await api.post('/admin/api/sub-strands', body, { timeout: 30000 });
+  return data;
+}
+export async function updateSubStrand(subStrandId, body) {
+  const { data } = await api.put(`/admin/api/sub-strands/${subStrandId}`, body, { timeout: 30000 });
+  return data;
+}
+export async function deleteSubStrand(subStrandId) {
+  const { data } = await api.delete(`/admin/api/sub-strands/${subStrandId}`, { timeout: 30000 });
+  return data;
+}
+
 // Sub-learning-areas
 export async function addSubArea(body) {
   const { data } = await api.post('/admin/api/sub-learning-areas', body, { timeout: 30000 });
