@@ -50,6 +50,7 @@ export default function SchoolDetailPage() {
   const [newAreas, setNewAreas] = useState({});
   const [expandedArea, setExpandedArea] = useState(null);
   const [newStrand, setNewStrand] = useState({});
+  const [newStrandTerm, setNewStrandTerm] = useState({});
   const [newSubStrand, setNewSubStrand] = useState({});
   const [newTeacher, setNewTeacher] = useState({ full_name: '', phone: '', email: '', role: 'teacher' });
   const [editingTeacher, setEditingTeacher] = useState(null);
@@ -574,8 +575,11 @@ export default function SchoolDetailPage() {
                         </div>
                       ))}
                       {!strandsByArea[a.area_id]?.length && <span className="text-xs" style={{ color: '#999' }}>No strands seeded for this learning area.</span>}
-                      <form onSubmit={e => { e.preventDefault(); const name = (newStrand[a.area_id] || '').trim(); if (name) run(() => addStrand({ area_id: a.area_id, strand_name: name, term: 'Term 1' }), 'Strand added').then(() => setNewStrand(v => ({ ...v, [a.area_id]: '' }))); }} className="flex flex-wrap gap-2">
+                      <form onSubmit={e => { e.preventDefault(); const name = (newStrand[a.area_id] || '').trim(); if (name) run(() => addStrand({ area_id: a.area_id, strand_name: name, term: newStrandTerm[a.area_id] || 'Term 1' }), 'Strand added').then(() => setNewStrand(v => ({ ...v, [a.area_id]: '' }))); }} className="flex flex-wrap gap-2">
                         <input value={newStrand[a.area_id] || ''} onChange={e => setNewStrand(v => ({ ...v, [a.area_id]: e.target.value }))} className="input-field !py-1 !w-48" placeholder="New strand" />
+                        <select value={newStrandTerm[a.area_id] || 'Term 1'} onChange={e => setNewStrandTerm(v => ({ ...v, [a.area_id]: e.target.value }))} className="input-field !py-1 !w-28">
+                          <option>Term 1</option><option>Term 2</option><option>Term 3</option>
+                        </select>
                         <button type="submit" className="btn-secondary !py-1 !px-2 text-xs">+ Add strand</button>
                       </form>
                     </div>
