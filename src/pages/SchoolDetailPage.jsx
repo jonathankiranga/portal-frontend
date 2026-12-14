@@ -5,7 +5,8 @@ import {
   getSchoolMpesa, updateSchoolMpesa,
   addClass, updateClass, deleteClass,
   addLearningArea, updateLearningArea, deleteLearningArea,
-  addSubArea, updateSubArea, deleteSubArea,
+  addStrand, updateStrand, deleteStrand,
+  addSubStrand, updateSubStrand, deleteSubStrand,
   addTeacher, updateTeacher, deleteTeacher, getSchoolTeachers,
   seedSchoolStructure
 } from '../utils/api.js';
@@ -48,7 +49,8 @@ export default function SchoolDetailPage() {
 
   const [newAreas, setNewAreas] = useState({});
   const [expandedArea, setExpandedArea] = useState(null);
-  const [newSubArea, setNewSubArea] = useState({});
+  const [newStrand, setNewStrand] = useState({});
+  const [newSubStrand, setNewSubStrand] = useState({});
   const [newTeacher, setNewTeacher] = useState({ full_name: '', phone: '', email: '', role: 'teacher' });
   const [editingTeacher, setEditingTeacher] = useState(null);
   const [schoolTeachers, setSchoolTeachers] = useState([]);
@@ -177,13 +179,15 @@ export default function SchoolDetailPage() {
     </div>
   );
 
-  const { school, classes, learning_areas, sub_learning_areas, students, payment_summary } = data;
+  const { school, classes, learning_areas, strands = [], sub_strands = [], students, payment_summary } = data;
   const teachers = schoolTeachers;
   const activeTeachers = teachers.filter(t => Number(t.active) === 1);
   const archivedTeachers = teachers.filter(t => Number(t.active) !== 1);
   const levels = [...new Set(learning_areas.map(a => a.level_name))];
-  const subsByArea = {};
-  (sub_learning_areas || []).forEach(s => { (subsByArea[s.area_id] = subsByArea[s.area_id] || []).push(s); });
+  const strandsByArea = {};
+  strands.forEach(s => { (strandsByArea[s.area_id] = strandsByArea[s.area_id] || []).push(s); });
+  const subStrandsByStrand = {};
+  sub_strands.forEach(s => { (subStrandsByStrand[s.strand_id] = subStrandsByStrand[s.strand_id] || []).push(s); });
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-6">
@@ -246,7 +250,7 @@ export default function SchoolDetailPage() {
           <div>
             <h3 className="font-semibold mb-1">🌱 Seed Basic Structure</h3>
             <p className="text-sm mb-3" style={{ color: '#666' }}>
-              Populates <strong>CBC subjects &amp; sub-learning areas</strong> (per class level),
+              Populates <strong>CBC learning areas, strands and sub-strands</strong> (per class level),
               school terms, performance rubric, default fee structures, and CAT exam sessions —
               all based on the classes already added to this school.
               Safe to re-run: existing items are skipped, nothing is overwritten.
@@ -257,7 +261,7 @@ export default function SchoolDetailPage() {
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
               {[
                 ['📚', 'Subjects per grade',      'PP1–PP9 CBC curriculum'],
-                ['🔬', 'Sub-learning areas',       'CAT score columns per subject'],
+                ['🔬', 'Strands & sub-strands',    'Curriculum structure used for CAT results'],
                 ['📅', 'School terms',             'Term 1–3 dates for the year'],
                 ['🏆', 'Performance rubric',       'EE / ME / AE / BE levels'],
                 ['💰', 'Fee structures',           'Tuition + Activity + Lunch'],
@@ -305,9 +309,11 @@ export default function SchoolDetailPage() {
             <p className="font-semibold mb-2">✓ Seeded {seedResult.school_name} for {seedResult.year}</p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {[
-                ['Subjects added',    seedResult.summary.learning_areas.areas_added],
-                ['Sub-areas added',   seedResult.summary.learning_areas.subs_added],
-                ['Subjects skipped',  seedResult.summary.learning_areas.skipped],
+                ['Learning areas added', seedResult.summary.learning_areas.areas_added],
+                ['Learning areas skipped', seedResult.summary.learning_areas.skipped],
+                ['Strands added', seedResult.summary.strands.strands_added],
+                ['Sub-strands added', seedResult.summary.strands.sub_strands_added],
+                ['Strands without catalogue', seedResult.summary.strands.no_catalog],
                 ['Terms added',       seedResult.summary.terms.terms_added],
                 ['Rubric added',      seedResult.summary.rubric.rubric_added],
                 ['Default fee seeding', seedResult.summary.fee_structures.skipped ? 'Skipped' : seedResult.summary.fee_structures.fees_added],
@@ -516,10 +522,11 @@ export default function SchoolDetailPage() {
         </form>
       </div>
 
-      {/* Learning areas CRUD */}
+      {/* Learning areas and the same strand hierarchy used by teacher assessments */}
       <h2 className="font-semibold mb-1">Learning areas ({learning_areas.length})</h2>
       <p className="text-sm mb-3" style={{ color: '#888' }}>
-        One set per class level (e.g. Grade 4). Add, rename, or delete areas and their sub-areas. Click a name to rename.
+        Curriculum structure used by CAT results and academic reports: learning area → strand → sub-strand.
+        Manage this hierarchy here; teacher assessment screens continue using the same records.
       </p>
       <div className="grid md:grid-cols-2 gap-4 mb-8">
         {levels.map(level => (
@@ -532,43 +539,52 @@ export default function SchoolDetailPage() {
               {learning_areas.filter(a => a.level_name === level).map(a => (
                 <div key={a.area_id} className="rounded-lg p-2" style={{ backgroundColor: '#F7F4F9' }}>
                   <div className="flex items-center justify-between gap-2">
-                    <EditableName
-                      value={a.area_name}
-                      onSave={name => name.trim() && run(() => updateLearningArea(a.area_id, { area_name: name.trim() }), 'Area renamed')}
-                    />
+                    <EditableName value={a.area_name} onSave={name => name.trim() && run(() => updateLearningArea(a.area_id, { area_name: name.trim() }), 'Learning area renamed')} />
                     <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setExpandedArea(expandedArea === a.area_id ? null : a.area_id)}
-                        className="btn-secondary !py-1 !px-2 text-xs"
-                      >
-                        {expandedArea === a.area_id ? 'Hide sub-areas' : `Sub-areas (${(subsByArea[a.area_id] || []).length})`}
+                      <button type="button" onClick={() => setExpandedArea(expandedArea === a.area_id ? null : a.area_id)} className="btn-secondary !py-1 !px-2 text-xs">
+                        {expandedArea === a.area_id ? 'Hide strands' : `Strands (\${(strandsByArea[a.area_id] || []).length})`}
                       </button>
-                      <button onClick={() => run(() => deleteLearningArea(a.area_id), 'Area deleted')} className="btn-secondary !py-1 !px-2 text-xs" style={{ color: '#C62828' }}>×</button>
+                      <button onClick={() => run(() => deleteLearningArea(a.area_id), 'Learning area deleted')} className="btn-secondary !py-1 !px-2 text-xs" style={{ color: '#C62828' }}>×</button>
                     </div>
                   </div>
                   {expandedArea === a.area_id && (
-                    <div className="mt-2 pl-2">
-                      <div className="flex flex-wrap gap-1 mb-2">
-                        {(subsByArea[a.area_id] || []).map(s => (
-                          <span key={s.sub_area_id} className="inline-flex items-center gap-1 badge" style={{ backgroundColor: '#fff', color: '#555', border: '1px solid #E6E0EB' }}>
-                            <EditableName value={s.sub_area_name} onSave={name => name.trim() && run(() => updateSubArea(s.sub_area_id, { sub_area_name: name.trim() }), 'Sub-area renamed')} />
-                            <button onClick={() => run(() => deleteSubArea(s.sub_area_id), 'Sub-area deleted')} className="text-xs font-bold" style={{ color: '#C62828' }}>×</button>
-                          </span>
-                        ))}
-                        {!subsByArea[a.area_id]?.length && <span className="text-xs" style={{ color: '#999' }}>No sub-areas yet</span>}
-                      </div>
-                      <form onSubmit={e => { e.preventDefault(); if ((newSubArea[a.area_id] || '').trim()) run(() => addSubArea({ area_id: a.area_id, sub_area_name: newSubArea[a.area_id].trim() }), 'Sub-area added').then(() => setNewSubArea({ ...newSubArea, [a.area_id]: '' })); }} className="flex gap-2">
-                        <input value={newSubArea[a.area_id] || ''} onChange={e => setNewSubArea({ ...newSubArea, [a.area_id]: e.target.value })} className="input-field !py-1 !w-48" placeholder="New sub-area" />
-                        <button type="submit" className="btn-secondary !py-1 !px-2 text-xs">+ Add</button>
+                    <div className="mt-2 pl-2 space-y-2">
+                      {(strandsByArea[a.area_id] || []).map(st => (
+                        <div key={st.strand_id} className="rounded border p-2" style={{ backgroundColor: '#fff', borderColor: '#E6E0EB' }}>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <EditableName value={st.strand_name} onSave={name => name.trim() && run(() => updateStrand(st.strand_id, { strand_name: name.trim() }), 'Strand renamed')} />
+                            <div className="flex items-center gap-1">
+                              <span className="text-xs" style={{ color: '#888' }}>{st.term || '—'}</span>
+                              <button type="button" onClick={() => run(() => deleteStrand(st.strand_id), 'Strand deleted')} className="text-xs font-bold" style={{ color: '#C62828' }}>×</button>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap gap-1 mt-2">
+                            {(subStrandsByStrand[st.strand_id] || []).map(ss => (
+                              <span key={ss.sub_strand_id} className="inline-flex items-center gap-1 badge" style={{ backgroundColor: '#F7F4F9', color: '#555' }}>
+                                <EditableName value={ss.sub_strand_name} onSave={name => name.trim() && run(() => updateSubStrand(ss.sub_strand_id, { sub_strand_name: name.trim() }), 'Sub-strand renamed')} />
+                                <button onClick={() => run(() => deleteSubStrand(ss.sub_strand_id), 'Sub-strand deleted')} className="text-xs font-bold" style={{ color: '#C62828' }}>×</button>
+                              </span>
+                            ))}
+                            {!subStrandsByStrand[st.strand_id]?.length && <span className="text-xs" style={{ color: '#999' }}>No sub-strands</span>}
+                          </div>
+                          <form onSubmit={e => { e.preventDefault(); const name = (newSubStrand[st.strand_id] || '').trim(); if (name) run(() => addSubStrand({ strand_id: st.strand_id, sub_strand_name: name }), 'Sub-strand added').then(() => setNewSubStrand(v => ({ ...v, [st.strand_id]: '' }))); }} className="flex gap-2 mt-2">
+                            <input value={newSubStrand[st.strand_id] || ''} onChange={e => setNewSubStrand(v => ({ ...v, [st.strand_id]: e.target.value }))} className="input-field !py-1 !w-48" placeholder="New sub-strand" />
+                            <button type="submit" className="btn-secondary !py-1 !px-2 text-xs">+ Add sub-strand</button>
+                          </form>
+                        </div>
+                      ))}
+                      {!strandsByArea[a.area_id]?.length && <span className="text-xs" style={{ color: '#999' }}>No strands seeded for this learning area.</span>}
+                      <form onSubmit={e => { e.preventDefault(); const name = (newStrand[a.area_id] || '').trim(); if (name) run(() => addStrand({ area_id: a.area_id, strand_name: name, term: 'Term 1' }), 'Strand added').then(() => setNewStrand(v => ({ ...v, [a.area_id]: '' }))); }} className="flex flex-wrap gap-2">
+                        <input value={newStrand[a.area_id] || ''} onChange={e => setNewStrand(v => ({ ...v, [a.area_id]: e.target.value }))} className="input-field !py-1 !w-48" placeholder="New strand" />
+                        <button type="submit" className="btn-secondary !py-1 !px-2 text-xs">+ Add strand</button>
                       </form>
                     </div>
                   )}
                 </div>
               ))}
             </div>
-            <form onSubmit={e => { e.preventDefault(); if ((newAreas[level] || '').trim()) run(() => addLearningArea(schoolId, { level_name: level, area_name: newAreas[level].trim() }), 'Area added').then(() => setNewAreas({ ...newAreas, [level]: '' })); }} className="flex gap-2">
-              <input value={newAreas[level] || ''} onChange={e => setNewAreas({ ...newAreas, [level]: e.target.value })} className="input-field !py-1.5 !w-56" placeholder={`New area for ${level}`} />
+            <form onSubmit={e => { e.preventDefault(); if ((newAreas[level] || '').trim()) run(() => addLearningArea(schoolId, { level_name: level, area_name: newAreas[level].trim() }), 'Learning area added').then(() => setNewAreas(v => ({ ...v, [level]: '' }))); }} className="flex gap-2">
+              <input value={newAreas[level] || ''} onChange={e => setNewAreas(v => ({ ...v, [level]: e.target.value }))} className="input-field !py-1.5 !w-56" placeholder={`New learning area for \${level}`} />
               <button type="submit" className="btn-secondary">+ Add area</button>
             </form>
           </div>
