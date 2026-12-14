@@ -542,7 +542,7 @@ export default function SchoolDetailPage() {
                     <EditableName value={a.area_name} onSave={name => name.trim() && run(() => updateLearningArea(a.area_id, { area_name: name.trim() }), 'Learning area renamed')} />
                     <div className="flex items-center gap-1">
                       <button type="button" onClick={() => setExpandedArea(expandedArea === a.area_id ? null : a.area_id)} className="btn-secondary !py-1 !px-2 text-xs">
-                        {expandedArea === a.area_id ? 'Hide strands' : `Strands (\${(strandsByArea[a.area_id] || []).length})`}
+                        {expandedArea === a.area_id ? 'Hide strands' : `Strands (${(strandsByArea[a.area_id] || []).length})`}
                       </button>
                       <button onClick={() => run(() => deleteLearningArea(a.area_id), 'Learning area deleted')} className="btn-secondary !py-1 !px-2 text-xs" style={{ color: '#C62828' }}>×</button>
                     </div>
@@ -584,7 +584,7 @@ export default function SchoolDetailPage() {
               ))}
             </div>
             <form onSubmit={e => { e.preventDefault(); if ((newAreas[level] || '').trim()) run(() => addLearningArea(schoolId, { level_name: level, area_name: newAreas[level].trim() }), 'Learning area added').then(() => setNewAreas(v => ({ ...v, [level]: '' }))); }} className="flex gap-2">
-              <input value={newAreas[level] || ''} onChange={e => setNewAreas(v => ({ ...v, [level]: e.target.value }))} className="input-field !py-1.5 !w-56" placeholder={`New learning area for \${level}`} />
+              <input value={newAreas[level] || ''} onChange={e => setNewAreas(v => ({ ...v, [level]: e.target.value }))} className="input-field !py-1.5 !w-56" placeholder={`New learning area for ${level}`} />
               <button type="submit" className="btn-secondary">+ Add area</button>
             </form>
           </div>
