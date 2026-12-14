@@ -58,6 +58,7 @@ export default function SchoolDetailPage() {
   const [showArchivedTeachers, setShowArchivedTeachers] = useState(false);
 
   // M-Pesa integration state
+  const [mpesaExpanded, setMpesaExpanded] = useState(false);
   const [mpesa, setMpesa] = useState(null);
   const [mpesaForm, setMpesaForm] = useState(null);   // editable copy
   const [mpesaError, setMpesaError] = useState('');
@@ -375,26 +376,44 @@ export default function SchoolDetailPage() {
         </div>
       </div>
 
-      {/* M-Pesa Integration */}
+      {/* M-Pesa Integration — collapsible to keep the school details page compact */}
       <div className="card p-5 mb-8">
-        <div className="flex items-center justify-between mb-1">
-          <h3 className="font-semibold">M-Pesa Integration</h3>
-          {mpesa?.readiness && (
-            <span className="text-xs px-2 py-1 rounded-full" style={{
-              backgroundColor: mpesa.readiness.production_ready ? '#E8F5E9' : mpesa.readiness.complete ? '#FFF8E1' : '#FFEBEE',
-              color: mpesa.readiness.production_ready ? '#2E7D32' : mpesa.readiness.complete ? '#B26A00' : '#C62828'
-            }}>
-              {mpesa.readiness.production_ready ? '● Production ready'
-                : mpesa.readiness.complete ? '● Sandbox mode'
-                : `● Setup incomplete — missing: ${mpesa.readiness.missing.join(', ')}`}
-            </span>
-          )}
-        </div>
-        <p className="text-sm mb-4" style={{ color: '#888' }}>
-          Per-school Daraja credentials. Payments for this school are collected to its own paybill using these keys.
-        </p>
+        <button
+          type="button"
+          onClick={() => setMpesaExpanded(expanded => !expanded)}
+          aria-expanded={mpesaExpanded}
+          aria-controls="school-mpesa-integration-panel"
+          className="w-full flex items-center justify-between gap-3 text-left"
+        >
+          <div className="min-w-0">
+            <h3 className="font-semibold">M-Pesa Integration</h3>
+            <p className="text-xs mt-1" style={{ color: '#888' }}>
+              Per-school Daraja credentials, paybill and callback URLs
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {mpesa?.readiness && (
+              <span className="text-xs px-2 py-1 rounded-full" style={{
+                backgroundColor: mpesa.readiness.production_ready ? '#E8F5E9' : mpesa.readiness.complete ? '#FFF8E1' : '#FFEBEE',
+                color: mpesa.readiness.production_ready ? '#2E7D32' : mpesa.readiness.complete ? '#B26A00' : '#C62828'
+              }}>
+                {mpesa.readiness.production_ready ? '● Production ready'
+                  : mpesa.readiness.complete ? '● Sandbox mode'
+                  : '● Setup incomplete'}
+              </span>
+            )}
+            <span aria-hidden="true" className="text-lg" style={{ color: '#7B4F9B' }}>{mpesaExpanded ? '−' : '+'}</span>
+            <span className="text-xs font-medium" style={{ color: '#7B4F9B' }}>{mpesaExpanded ? 'Hide' : 'Show'}</span>
+          </div>
+        </button>
 
-        {mpesaError ? (
+        {mpesaExpanded && (
+          <div id="school-mpesa-integration-panel" className="mt-4 pt-4" style={{ borderTop: '1px solid #EEE' }}>
+            <p className="text-sm mb-4" style={{ color: '#888' }}>
+              Payments for this school are collected to its own paybill using these keys.
+            </p>
+
+            {mpesaError ? (
           <div className="p-3 rounded-lg text-sm flex items-center justify-between gap-3" style={{ backgroundColor: '#FFEBEE', color: '#C62828' }}>
             <span>{mpesaError}</span>
             <button onClick={loadMpesa} className="btn-secondary !py-1.5 !px-3 text-xs shrink-0">Retry</button>
@@ -478,6 +497,8 @@ export default function SchoolDetailPage() {
           </>
         ) : (
           <div className="text-sm py-4" style={{ color: '#999' }}>Loading M-Pesa settings…</div>
+            )}
+          </div>
         )}
       </div>
 
