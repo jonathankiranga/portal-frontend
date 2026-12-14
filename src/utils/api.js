@@ -187,22 +187,6 @@ export async function deleteSubStrand(subStrandId) {
   return data;
 }
 
-// Sub-learning-areas
-export async function addSubArea(body) {
-  const { data } = await api.post('/admin/api/sub-learning-areas', body, { timeout: 30000 });
-  return data;
-}
-
-export async function updateSubArea(subId, body) {
-  const { data } = await api.put(`/admin/api/sub-learning-areas/${subId}`, body, { timeout: 30000 });
-  return data;
-}
-
-export async function deleteSubArea(subId) {
-  const { data } = await api.delete(`/admin/api/sub-learning-areas/${subId}`, { timeout: 30000 });
-  return data;
-}
-
 // Seed structural data for an existing school
 export async function seedSchoolStructure(schoolId, year) {
   const { data } = await api.post(`/admin/api/schools/${schoolId}/seed-structure`, { year }, { timeout: 120000 });
