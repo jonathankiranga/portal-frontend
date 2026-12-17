@@ -3,6 +3,8 @@ import {
   getSalesReps, getCommissionPayments, requestCommissionPayment,
   approveCommissionPayment, rejectCommissionPayment, markCommissionPaid,
   getCommissionAuditLog, calculateCommission, getAllWallets, getRepWallet,
+  getWalletWithdrawals, getPendingWalletWithdrawals, getWalletWithdrawalSettings,
+  updateWalletWithdrawalSettings, approveWalletWithdrawal, rejectWalletWithdrawal,
 } from '../utils/api.js';
 
 const SC = {
@@ -39,6 +41,11 @@ export default function CommissionPage() {
   const [wallets, setWallets]           = useState([]);
   const [walletDetail, setWalletDetail] = useState(null);
   const [loadingWallet, setLoadingWallet] = useState(false);
+  const [withdrawalData, setWithdrawalData] = useState({ active_withdrawal: null, withdrawals: [] });
+  const [pendingWithdrawals, setPendingWithdrawals] = useState([]);
+  const [withdrawalSettings, setWithdrawalSettings] = useState({ min_direct_amount: 100, max_direct_amount: 150000 });
+  const [savingWithdrawalSettings, setSavingWithdrawalSettings] = useState(false);
+  const [withdrawalActionId, setWithdrawalActionId] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -57,7 +64,60 @@ export default function CommissionPage() {
       getCommissionAuditLog({}).then(d => setAuditLog(d.audit_log || [])).catch(() => {});
     if (tab === 'wallets')
       getAllWallets().then(d => setWallets(d.wallets || [])).catch(() => {});
+    if (tab === 'withdrawals') loadWithdrawals();
   }, [tab]);
+
+  async function loadWithdrawals() {
+    try {
+      const [ledger, pending, settings] = await Promise.all([
+        getWalletWithdrawals(), getPendingWalletWithdrawals(), getWalletWithdrawalSettings()
+      ]);
+      setWithdrawalData({ active_withdrawal: ledger.active_withdrawal || null, withdrawals: ledger.withdrawals || [] });
+      setPendingWithdrawals(pending.withdrawals || []);
+      setWithdrawalSettings({
+        min_direct_amount: Number(settings.min_direct_amount || 100),
+        max_direct_amount: Number(settings.max_direct_amount || 150000)
+      });
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to load withdrawal management');
+    }
+  }
+
+  async function saveWithdrawalSettings() {
+    setSavingWithdrawalSettings(true); setError(''); setSuccess('');
+    try {
+      await updateWalletWithdrawalSettings({
+        min_direct_amount: Number(withdrawalSettings.min_direct_amount),
+        max_direct_amount: Number(withdrawalSettings.max_direct_amount)
+      });
+      setSuccess('Direct withdrawal limits saved.');
+      await loadWithdrawals();
+    } catch (err) {
+      setError(err.response?.data?.error || 'Unable to save withdrawal limits');
+    }
+    setSavingWithdrawalSettings(false);
+  }
+
+  async function handleWithdrawalAction(type, withdrawal) {
+    const amount = Number(withdrawal.amount).toLocaleString();
+    if (type === 'approve' && !window.confirm(`Approve and send KSh ${amount} to ${withdrawal.mpesa_phone} through M-Pesa B2C?`)) return;
+    const reason = type === 'reject' ? window.prompt('Reason for rejecting this withdrawal:', 'Rejected by administrator') : '';
+    if (type === 'reject' && reason === null) return;
+    setWithdrawalActionId(withdrawal.withdrawal_id); setError(''); setSuccess('');
+    try {
+      if (type === 'approve') {
+        const result = await approveWalletWithdrawal(withdrawal.withdrawal_id);
+        setSuccess(result.message || 'Withdrawal submitted to Safaricom B2C.');
+      } else {
+        await rejectWalletWithdrawal(withdrawal.withdrawal_id, reason || 'Rejected by administrator');
+        setSuccess('Withdrawal request rejected.');
+      }
+      await loadWithdrawals();
+    } catch (err) {
+      setError(err.response?.data?.error || 'Withdrawal action failed');
+    }
+    setWithdrawalActionId(null);
+  }
 
   async function handlePreview(e) {
     e.preventDefault();
@@ -142,6 +202,7 @@ export default function CommissionPage() {
           { key: 'wallets',  label: 'Wallets' },
           { key: 'request',  label: 'Request Payment' },
           { key: 'payments', label: 'Payments' + (pendingCount ? ' (' + pendingCount + ')' : '') },
+          { key: 'withdrawals', label: 'Withdrawals' },
           { key: 'audit',    label: 'Audit Log' },
         ].map(t => (
           <button key={t.key} onClick={() => { setTab(t.key); setError(''); setSuccess(''); }}
@@ -380,6 +441,97 @@ export default function CommissionPage() {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {tab === 'withdrawals' && (
+        <div className="space-y-5">
+          <div className="grid md:grid-cols-3 gap-4">
+            <div className="card p-4 md:col-span-2">
+              <div className="text-sm font-semibold mb-2">Global B2C withdrawal lock</div>
+              {withdrawalData.active_withdrawal ? (
+                <div className="text-sm">
+                  <div className="font-semibold" style={{ color: '#C62828' }}>Locked — withdrawal #{withdrawalData.active_withdrawal.withdrawal_id}</div>
+                  <div className="mt-1">{withdrawalData.active_withdrawal.full_name || withdrawalData.active_withdrawal.rep_id} · KSh {Number(withdrawalData.active_withdrawal.amount || 0).toLocaleString()} · {withdrawalData.active_withdrawal.status || 'processing'}</div>
+                  <div className="text-xs mt-1" style={{ color: '#888' }}>The lock remains active until Safaricom confirms the payout outcome.</div>
+                </div>
+              ) : (
+                <div className="text-sm" style={{ color: '#2E7D32' }}>Available — no B2C withdrawal is currently holding the platform lock.</div>
+              )}
+            </div>
+            <div className="card p-4">
+              <div className="text-sm font-semibold mb-2">Direct withdrawal limits</div>
+              <label className="block text-xs mb-1" style={{ color: '#666' }}>Minimum (KSh)</label>
+              <input type="number" min="1" step="1" className="input-field mb-2" value={withdrawalSettings.min_direct_amount}
+                onChange={e => setWithdrawalSettings(v => ({ ...v, min_direct_amount: e.target.value }))} />
+              <label className="block text-xs mb-1" style={{ color: '#666' }}>Maximum (KSh)</label>
+              <input type="number" min="1" step="1" className="input-field mb-3" value={withdrawalSettings.max_direct_amount}
+                onChange={e => setWithdrawalSettings(v => ({ ...v, max_direct_amount: e.target.value }))} />
+              <button className="btn-primary w-full" disabled={savingWithdrawalSettings} onClick={saveWithdrawalSettings}>
+                {savingWithdrawalSettings ? 'Saving...' : 'Save limits'}
+              </button>
+            </div>
+          </div>
+
+          <div className="card overflow-hidden">
+            <div className="p-4 font-semibold border-b" style={{ borderColor: '#F0F0F0' }}>
+              Requests requiring admin approval ({pendingWithdrawals.length})
+            </div>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead><tr><th>Representative</th><th>Amount</th><th>M-Pesa number</th><th>Requested</th><th>Actions</th></tr></thead>
+                <tbody>
+                  {pendingWithdrawals.map(w => (
+                    <tr key={w.withdrawal_id}>
+                      <td><div className="font-medium">{w.full_name}</div><div className="text-xs" style={{ color: '#999' }}>{w.rep_id}</div></td>
+                      <td className="font-semibold">KSh {Number(w.amount).toLocaleString()}</td>
+                      <td>{w.mpesa_phone}</td>
+                      <td className="text-xs">{w.requested_at ? new Date(w.requested_at).toLocaleString() : '-'}</td>
+                      <td><div className="flex gap-2">
+                        <button className="btn-primary !py-1 !px-2 text-xs" disabled={!!withdrawalActionId || !!withdrawalData.active_withdrawal}
+                          onClick={() => handleWithdrawalAction('approve', w)}>
+                          {withdrawalActionId === w.withdrawal_id ? 'Processing...' : 'Approve & send B2C'}
+                        </button>
+                        <button className="btn-danger !py-1 !px-2 text-xs" disabled={!!withdrawalActionId}
+                          onClick={() => handleWithdrawalAction('reject', w)}>Reject</button>
+                      </div></td>
+                    </tr>
+                  ))}
+                  {pendingWithdrawals.length === 0 && <tr><td colSpan="5" className="text-center py-8" style={{ color: '#999' }}>No withdrawals awaiting approval.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="card overflow-hidden">
+            <div className="p-4 font-semibold border-b" style={{ borderColor: '#F0F0F0' }}>Outgoing B2C withdrawal ledger</div>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead><tr><th>Representative</th><th>Date</th><th>Amount</th><th>M-Pesa number</th><th>Reference</th><th>Status</th><th>Failure reason</th></tr></thead>
+                <tbody>
+                  {withdrawalData.withdrawals.map(w => {
+                    const styles = {
+                      pending: { bg: '#FFF8E1', color: '#F57F17' },
+                      processing: { bg: '#E8EAF6', color: '#283593' },
+                      completed: { bg: '#E3F2FD', color: '#1565C0' },
+                      failed: { bg: '#FCE4EC', color: '#880E4F' }
+                    };
+                    const statusStyle = styles[w.status] || styles.pending;
+                    return <tr key={w.withdrawal_id}>
+                      <td><div className="font-medium">{w.full_name}</div><div className="text-xs" style={{ color: '#999' }}>{w.rep_id}</div></td>
+                      <td className="text-xs">{w.requested_at ? new Date(w.requested_at).toLocaleString() : '-'}</td>
+                      <td className="font-medium">KSh {Number(w.amount).toLocaleString()}</td>
+                      <td>{w.mpesa_phone || '-'}</td>
+                      <td className="text-xs font-mono">{w.mpesa_reference || '-'}</td>
+                      <td><span className="badge text-xs" style={{ backgroundColor: statusStyle.bg, color: statusStyle.color }}>{w.status}</span></td>
+                      <td className="text-xs" style={{ color: '#B71C1C' }}>{w.failure_reason || '-'}</td>
+                    </tr>;
+                  })}
+                  {withdrawalData.withdrawals.length === 0 && <tr><td colSpan="7" className="text-center py-8" style={{ color: '#999' }}>No withdrawal records found.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       )}
 
