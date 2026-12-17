@@ -281,6 +281,36 @@ export async function getAllWallets() {
   return data;
 }
 
+export async function getWalletWithdrawals() {
+  const { data } = await api.get('/admin/api/wallet-withdrawals');
+  return data;
+}
+
+export async function getPendingWalletWithdrawals() {
+  const { data } = await api.get('/admin/api/wallet-withdrawals/pending');
+  return data;
+}
+
+export async function getWalletWithdrawalSettings() {
+  const { data } = await api.get('/admin/api/wallet-withdrawal-settings');
+  return data;
+}
+
+export async function updateWalletWithdrawalSettings(body) {
+  const { data } = await api.put('/admin/api/wallet-withdrawal-settings', body);
+  return data;
+}
+
+export async function approveWalletWithdrawal(withdrawalId) {
+  const { data } = await api.put(`/admin/api/wallet-withdrawals/${withdrawalId}/approve`, {}, { timeout: 60000 });
+  return data;
+}
+
+export async function rejectWalletWithdrawal(withdrawalId, reason) {
+  const { data } = await api.put(`/admin/api/wallet-withdrawals/${withdrawalId}/reject`, { reason });
+  return data;
+}
+
 export async function getRepWallet(repId) {
   const { data } = await api.get(`/admin/api/wallets/${repId}`);
   return data;
